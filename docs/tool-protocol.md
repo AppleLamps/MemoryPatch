@@ -24,6 +24,10 @@ links, current-memory changes, or FTS residue. An identical idempotency-key repl
 response; changing the payload with the same key returns `CONFLICT`. The server generates unified diffs.
 Rollback, configuration, raw SQL, filesystem paths, and caller-supplied diff text are not accepted.
 
+Generated diffs represent the effective active-memory projection, not merely stored content. Soft
+removal retains content internally for immutable audit history but projects the memory as `/dev/null`.
+Administrative restoration of a removed memory therefore produces a `/dev/null`-to-active-version diff.
+
 ## Error layers
 
 - Protocol/schema errors: malformed arguments rejected by FastMCP/Pydantic, including missing required
@@ -55,4 +59,6 @@ are structurally representable as empty/omitted because policies can relax them,
 rejects empty evidence and missing versions for existing-memory mutations.
 
 Administrative rollback is CLI-only. It preserves the original patch, creates a linked reversal patch
-and new versions, and refuses reversal when later dependent changes make it unsafe.
+and new versions, and refuses reversal when later dependent changes make it unsafe. A rollback patch may
+itself be rolled back while it remains the latest eligible patch; the reversal uses the same effective-
+state diff rules.
