@@ -34,7 +34,7 @@ For a release artifact, install the wheel without the source tree:
 
 ```console
 python -m venv .wheel-venv
-.wheel-venv/Scripts/pip install dist/memorypatch-0.1.0-py3-none-any.whl
+.wheel-venv/Scripts/pip install dist/memorypatch-0.1.1-py3-none-any.whl
 .wheel-venv/Scripts/memorypatch init
 ```
 
@@ -92,7 +92,8 @@ memorypatch doctor
 
 Rollback is administrative rather than model-facing. It creates a linked patch and new versions instead
 of erasing history. It refuses `UNSAFE_ROLLBACK` if a later dependent patch makes direct reversal
-ambiguous.
+ambiguous. Soft removal retains content internally, while generated diffs represent the effective active
+projection: removed state is `/dev/null`, and restoring it is `/dev/null` to the new active version.
 
 ## Backup and export
 

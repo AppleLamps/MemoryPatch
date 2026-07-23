@@ -268,7 +268,15 @@ class MemoryService:
             "operation": "ADD",
             "new_version": 1,
             "status": "active",
-        }, unified_patch(memory_id, None, None, 1, operation.content)
+        }, unified_patch(
+            memory_id,
+            None,
+            None,
+            1,
+            operation.content,
+            old_status=None,
+            new_status="active",
+        )
 
     def _apply_existing(
         self,
@@ -310,7 +318,15 @@ class MemoryService:
             if not self.policies.allow_removal:
                 raise PolicyError("removal is disabled")
             new_content, status = old_content, "removed"
-            diff = unified_patch(operation.memory_id, old_version, old_content, None, None)
+            diff = unified_patch(
+                operation.memory_id,
+                old_version,
+                old_content,
+                new_version,
+                new_content,
+                old_status="active",
+                new_status="removed",
+            )
         else:
             typed = cast(UpdateOperation, operation)
             self._validate_text(
@@ -320,7 +336,13 @@ class MemoryService:
                 raise ConflictError("operation does not change memory content")
             new_content, status = typed.new_content, "active"
             diff = unified_patch(
-                operation.memory_id, old_version, old_content, new_version, new_content
+                operation.memory_id,
+                old_version,
+                old_content,
+                new_version,
+                new_content,
+                old_status="active",
+                new_status="active",
             )
         conn.execute(
             "UPDATE memories SET current_content = ?, current_version = ?, status = ?, updated_at = ? WHERE memory_id = ?",
@@ -502,7 +524,13 @@ class MemoryService:
                     restored_content, restored_status = str(memory["current_content"]), "removed"
                     diffs.append(
                         unified_patch(
-                            op["memory_id"], written_version, memory["current_content"], None, None
+                            op["memory_id"],
+                            written_version,
+                            memory["current_content"],
+                            new_version,
+                            restored_content,
+                            old_status=memory["status"],
+                            new_status=restored_status,
                         )
                     )
                 else:
@@ -518,6 +546,8 @@ class MemoryService:
                             memory["current_content"],
                             new_version,
                             restored_content,
+                            old_status=memory["status"],
+                            new_status=restored_status,
                         )
                     )
                 conn.execute(

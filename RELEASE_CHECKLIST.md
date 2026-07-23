@@ -1,4 +1,4 @@
-# MemoryPatch 0.1.0 release checklist
+# MemoryPatch 0.1.1 release checklist
 
 Run from the repository root in PowerShell. The second environment must install only the built wheel.
 
@@ -12,11 +12,11 @@ uv run mypy
 uv run pytest
 uv build
 Remove-Item Env:UV_PROJECT_ENVIRONMENT
-tar -tf dist\memorypatch-0.1.0.tar.gz
-python -m zipfile -l dist\memorypatch-0.1.0-py3-none-any.whl
+tar -tf dist\memorypatch-0.1.1.tar.gz
+python -m zipfile -l dist\memorypatch-0.1.1-py3-none-any.whl
 
 uv venv --python 3.12 .wheel-verify-venv
-uv pip install --python .wheel-verify-venv\Scripts\python.exe dist\memorypatch-0.1.0-py3-none-any.whl
+uv pip install --python .wheel-verify-venv\Scripts\python.exe dist\memorypatch-0.1.1-py3-none-any.whl
 $verificationRoot = New-Item -ItemType Directory -Path .\wheel-verification -Force
 Set-Content -Path $verificationRoot\config.yaml -Value "database:`n  path: `"$($verificationRoot.FullName.Replace('\','/'))/memorypatch.db`""
 $env:MEMORYPATCH_CONFIG = (Resolve-Path $verificationRoot\config.yaml)

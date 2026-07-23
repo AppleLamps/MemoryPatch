@@ -67,6 +67,6 @@ jobs:
         shell: bash
         run: |
           uv venv --python "${{ matrix.python-version }}" .wheel-ci
-          uv pip install --python .wheel-ci/bin/python dist/memorypatch-0.1.0-py3-none-any.whl
-          .wheel-ci/bin/python -c "import importlib.metadata; assert importlib.metadata.version('memorypatch') == '0.1.0'"
+          uv pip install --python .wheel-ci/bin/python dist/memorypatch-0.1.1-py3-none-any.whl
+          .wheel-ci/bin/python -c "import importlib.metadata; assert importlib.metadata.version('memorypatch') == '0.1.1'"
           .wheel-ci/bin/python scripts/verify_installed_wheel.py

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -37,6 +39,9 @@ async def verify() -> None:
         )
         executable = Path(sys.executable).with_name(
             "memorypatch-mcp.exe" if os.name == "nt" else "memorypatch-mcp"
+        )
+        cli = Path(sys.executable).with_name(
+            "memorypatch.exe" if os.name == "nt" else "memorypatch"
         )
         parameters = StdioServerParameters(
             command=str(executable),
@@ -80,7 +85,76 @@ async def verify() -> None:
             read = structured(await session.call_tool("memory_read", {"memory_id": memory_id}))
             assert search["results"][0]["memory_id"] == memory_id
             assert read["memory"]["current_version"] == 1
-        print("installed-wheel MCP stdio smoke: 6 tools; record/add/search/read passed")
+            removed = structured(
+                await session.call_tool(
+                    "memory_apply",
+                    {
+                        "request": {
+                            "operations": [
+                                {
+                                    "type": "REMOVE",
+                                    "memory_id": memory_id,
+                                    "expected_version": 1,
+                                    "evidence_event_ids": [event["event_id"]],
+                                    "reason": "Release rollback smoke test",
+                                }
+                            ]
+                        }
+                    },
+                )
+            )
+            remove_patch_id = removed["patch_id"]
+
+        doctor_before = subprocess.run(
+            [cli, "doctor", "--config", config],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        assert json.loads(doctor_before.stdout)["ok"] is True
+        rollback_process = subprocess.run(
+            [cli, "patch", "rollback", remove_patch_id, "--config", config],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        rollback = json.loads(rollback_process.stdout)
+        rollback_diff = rollback["unified_diff"]
+        assert rollback_diff.strip()
+        assert rollback_diff.splitlines()[:2] == [
+            "--- /dev/null",
+            f"+++ memories/{memory_id}/v3",
+        ]
+        assert "+Installed-wheel memory" in rollback_diff.splitlines()
+
+        async with (
+            stdio_client(parameters) as (read_stream, write_stream),
+            ClientSession(read_stream, write_stream) as session,
+        ):
+            await session.initialize()
+            restored = structured(
+                await session.call_tool("memory_search", {"request": {"query": "Installed"}})
+            )
+            rollback_patch = structured(
+                await session.call_tool("memory_patch_read", {"patch_id": rollback["patch_id"]})
+            )["patch"]
+            assert restored["results"][0]["memory_id"] == memory_id
+            assert restored["results"][0]["status"] == "active"
+            assert restored["results"][0]["current_version"] == 3
+            assert rollback_patch["rollback_of_patch_id"] == remove_patch_id
+
+        doctor_after = subprocess.run(
+            [cli, "doctor", "--config", config],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        assert json.loads(doctor_after.stdout)["ok"] is True
+        print(
+            "installed-wheel MCP/CLI smoke: 6 tools; record/add/remove/rollback/search/doctor "
+            "passed"
+        )
+        print(rollback_diff, end="")
 
 
 if __name__ == "__main__":
