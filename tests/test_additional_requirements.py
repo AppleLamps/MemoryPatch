@@ -227,7 +227,9 @@ def test_cli_patch_rollback(tmp_path: Path) -> None:
 def test_unified_patch_property_never_uses_unsupplied_paths(old: str, new: str) -> None:
     patch = unified_patch("mem_fixed", 7, old, 8, new)
     assert patch.startswith("--- memories/mem_fixed/v7\n+++ memories/mem_fixed/v8\n") or patch == ""
-    assert "/dev/null" not in patch
+    if patch:
+        header = patch.splitlines()[:2]
+        assert header == ["--- memories/mem_fixed/v7", "+++ memories/mem_fixed/v8"]
 
 
 def test_content_boundaries_and_whitespace_behavior(
