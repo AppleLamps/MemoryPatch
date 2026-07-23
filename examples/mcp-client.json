@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "memorypatch": {
+      "command": "memorypatch-mcp"
+    }
+  }
+}

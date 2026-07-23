@@ -1,0 +1,16 @@
+database:
+  path: "/data/memorypatch.db"
+policies:
+  require_evidence: true
+  allowed_evidence_roles: [user]
+  removal_evidence_roles: [user]
+  require_expected_version: true
+  max_operations_per_transaction: 10
+  max_memory_characters: 10000
+  max_event_characters: 100000
+  max_metadata_bytes: 16384
+  prevent_exact_duplicates: true
+  unique_subjects: false
+  allow_removal: true
+server:
+  log_level: INFO

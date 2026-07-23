@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.12"
+            verify-wheel: true
+          - os: ubuntu-latest
+            python-version: "3.13"
+            verify-wheel: false
+          - os: windows-latest
+            python-version: "3.12"
+            verify-wheel: false
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v8.3.2
+        with:
+          version: "0.10.4"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          cache-suffix: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: uv sync --extra dev --locked
+
+      - name: Check formatting
+        run: uv run ruff format --check .
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Type check
+        run: uv run mypy
+
+      - name: Test
+        run: uv run pytest
+
+      - name: Build distributions
+        run: uv build
+
+      - name: Verify installed wheel through MCP stdio
+        if: matrix.verify-wheel
+        shell: bash
+        run: |
+          uv venv --python "${{ matrix.python-version }}" .wheel-ci
+          uv pip install --python .wheel-ci/bin/python dist/memorypatch-0.1.0-py3-none-any.whl
+          .wheel-ci/bin/python -c "import importlib.metadata; assert importlib.metadata.version('memorypatch') == '0.1.0'"
+          .wheel-ci/bin/python scripts/verify_installed_wheel.py
